@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>How It Works – Book Verse Library</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body data-page="how">
+<div id="site-header"></div>
+
+<main>
+    <div class="page-title"><div class="wrap"><h1>How It Works</h1><p>Buy it, or borrow it for a quarter of the price. Here is exactly how both work.</p></div></div>
+    <div class="wrap">
+        <div class="prose">
+            <h2>Buying</h2>
+            <p>Pick an e-book or a print edition and pay the full price. E-books appear in your library the moment you order and are yours for good. Print editions are delivered free of charge.</p>
+
+            <h2>Borrowing for a quarter</h2>
+            <p>If the full price is out of reach, borrow instead. Borrowing costs <b>25% of the price</b> of the format you choose, and lasts <b>14 days</b>.</p>
+            <ul>
+                <li><b>E-books</b> open instantly and return themselves when the 14 days are up.</li>
+                <li><b>Print editions</b> are delivered to you and should be returned within 14 days of your order.</li>
+                <li>You may return a book early at any time from <a href="profile.html#library">My Library</a>.</li>
+                <li>Love it? <b>Upgrade to own</b> and pay only the difference — your borrowing fee counts towards the price.</li>
+            </ul>
+
+            <div class="table-scroll"><table class="rates" id="rates"><thead><tr><th>Book (print edition)</th><th>Buy</th><th>Borrow 14 days</th><th>You save</th></tr></thead><tbody></tbody></table></div>
+
+            <h2>Your profile</h2>
+            <p>There is no separate login. Add your name, email and address once on the <a href="profile.html">profile page</a>, and we will use them whenever you check out. Your profile, library and orders live there too.</p>
+
+            <h2>Questions</h2>
+            <details><summary>Can I borrow an e-book and a print edition of the same title?</summary><p>Yes. Each format is borrowed or bought separately.</p></details>
+            <details><summary>What happens when my 14 days end?</summary><p>E-books are removed from your library automatically. Print editions should be returned. You can always borrow the title again.</p></details>
+            <details><summary>Is the borrowing fee refundable?</summary><p>The fee is not refunded if you return early, but it is credited in full if you decide to upgrade and buy the book.</p></details>
+            <details><summary>How do I contact you?</summary><p>Email <a href="mailto:support@bookverse.com">support@bookverse.com</a> or call (555) 123-4567.</p></details>
+        </div>
+    </div>
+</main>
+
+<div id="site-footer"></div>
+<script src="app.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelector('#rates tbody').innerHTML = BV.BOOKS.map(function (b) {
+        var p = b.price.print, f = BV.borrowFee(p);
+        return '<tr><td>' + BV.esc(b.title) + '</td><td>' + BV.money(p) + '</td><td class="b">' + BV.money(f) + '</td><td>' + BV.money(p - f) + '</td></tr>';
+    }).join('');
+});
+</script>
+</body>
+</html>

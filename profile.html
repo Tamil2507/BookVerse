@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>My Profile – Book Verse Library</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body data-page="profile">
+<div id="site-header"></div>
+
+<main>
+    <div class="page-title"><div class="wrap"><h1>My Profile</h1><p>Your details, your library and your orders, all in one place.</p></div></div>
+    <div class="wrap">
+        <div class="profile-layout">
+            <aside class="id-card" id="idcard"></aside>
+            <div>
+                <div class="tabs" role="tablist">
+                    <button role="tab" data-t="details" aria-selected="true">My Details</button>
+                    <button role="tab" data-t="library" aria-selected="false">My Library</button>
+                    <button role="tab" data-t="orders" aria-selected="false">Orders</button>
+                </div>
+
+                <section class="panel" id="p-details">
+                    <h2>Your details</h2>
+                    <p class="sub">Saved on this device. We use them for your receipts and for delivering print copies.</p>
+                    <form id="form" novalidate>
+                        <div class="form-grid">
+                            <div class="field full"><label for="name">Full name</label><input id="name" required autocomplete="name"></div>
+                            <div class="field"><label for="email">Email address</label><input id="email" type="email" required autocomplete="email"></div>
+                            <div class="field"><label for="phone">Phone (optional)</label><input id="phone" type="tel" autocomplete="tel"></div>
+                            <div class="field full"><label for="address">Delivery address</label><input id="address" autocomplete="street-address"><p class="hint">Needed only for print editions.</p></div>
+                            <div class="field"><label for="city">City</label><input id="city" autocomplete="address-level2"></div>
+                            <div class="field"><label for="postcode">Postal code</label><input id="postcode" autocomplete="postal-code"></div>
+                            <div class="field"><label for="country">Country</label><input id="country" autocomplete="country-name"></div>
+                            <div class="field"><label for="genre">Favourite genre</label><select id="genre"><option value="">No preference</option></select></div>
+                        </div>
+                        <div class="form-actions">
+                            <button class="btn btn-solid btn-lg" type="submit">Save details</button>
+                            <span class="saved-note" id="saved" role="status"></span>
+                        </div>
+                    </form>
+                    <div class="danger-zone">Everything on this page is stored only in this browser. <button class="btn-link" id="wipe" type="button">Erase my profile, library and orders</button></div>
+                </section>
+
+                <section class="panel" id="p-library" hidden>
+                    <h2>My library</h2>
+                    <p class="sub">Books you own and books you are currently borrowing.</p>
+                    <div id="library"></div>
+                </section>
+
+                <section class="panel" id="p-orders" hidden>
+                    <h2>Order history</h2>
+                    <p class="sub">A record of everything you have bought or borrowed.</p>
+                    <div id="orders"></div>
+                </section>
+            </div>
+        </div>
+    </div>
+</main>
+
+<div id="site-footer"></div>
+<script src="app.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var $ = BV.$, fields = ['name', 'email', 'phone', 'address', 'city', 'postcode', 'country', 'genre'];
+    var gsel = $('#genre');
+    BV.GENRES.forEach(function (g) { var o = document.createElement('option'); o.value = o.textContent = g; gsel.appendChild(o); });
+
+    /* ----- ID card ----- */
+    function card() {
+        var p = BV.Profile.get(), lib = BV.Library.all();
+        var owned = lib.filter(function (i) { return BV.Library.state(i) === 'owned'; }).length;
+        var borrowing = lib.filter(function (i) { return BV.Library.state(i) === 'active'; }).length;
+        $('#idcard').innerHTML =
+            '<div class="big-avatar">' + (p && p.name ? BV.esc(BV.Profile.initial()) : '\u263A') + '</div>' +
+            '<h2>' + (p && p.name ? BV.esc(p.name) : 'Welcome, reader') + '</h2>' +
+            '<p class="email">' + (p && p.email ? BV.esc(p.email) : 'Add your details to get started') + '</p>' +
+            (p && p.since ? '<p class="since">Member since ' + BV.fmtDate(p.since) + '</p>' : '') +
+            '<dl><div><dt>Owned</dt><dd>' + owned + '</dd></div><div><dt>Borrowing</dt><dd>' + borrowing + '</dd></div><div><dt>Orders</dt><dd>' + BV.Orders.all().length + '</dd></div></dl>';
+    }
+
+    /* ----- Details form ----- */
+    var p0 = BV.Profile.get();
+    if (p0) fields.forEach(function (f) { if (p0[f]) $('#' + f).value = p0[f]; });
+    $('#form').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var data = {}; fields.forEach(function (f) { data[f] = $('#' + f).value.trim(); });
+        if (!data.name || !/^\S+@\S+\.\S+$/.test(data.email)) {
+            $('#saved').style.color = 'var(--wine)'; $('#saved').textContent = 'Please enter your name and a valid email address.'; return;
+        }
+        BV.Profile.save(data);
+        BV.mountChrome(); card();
+        if (BV.param('next') === 'checkout') { location.href = 'checkout.html'; return; }
+        $('#saved').style.color = ''; $('#saved').textContent = '\u2713 Details saved';
+    });
+    $('#wipe').onclick = function () {
+        if (confirm('This erases your details, library and order history from this browser. Continue?')) { BV.Store.wipe(); location.href = 'profile.html'; }
+    };
+
+    /* ----- Library ----- */
+    function item(it, kind) {
+        var b = BV.getBook(it.id); if (!b) return '';
+        var s = BV.Library.state(it), badge, meta, acts = '';
+        var fmt = BV.FORMAT_NAME[it.format];
+        if (s === 'owned') { badge = '<span class="status owned">Owned</span>'; meta = fmt + ' · bought ' + BV.fmtDate(it.upgraded || it.start); }
+        else if (s === 'active') {
+            var d = BV.Library.daysLeft(it);
+            badge = '<span class="status ' + (d <= 3 ? 'soon' : 'borrowed') + '">Borrowed</span>';
+            meta = fmt + ' · due ' + BV.fmtDate(it.due) + ' (' + d + (d === 1 ? ' day' : ' days') + ' left)';
+            acts = '<a class="btn btn-gold" href="book.html?id=' + b.id + '&format=' + it.format + '&mode=buy">Upgrade to own</a>' +
+                   '<button class="btn btn-outline" type="button" data-ret="' + b.id + '|' + it.format + '">Return early</button>';
+        } else {
+            badge = '<span class="status ended">' + (it.returned ? 'Returned' : 'Expired') + '</span>';
+            meta = fmt + ' · borrowed ' + BV.fmtDate(it.start);
+            acts = '<a class="btn btn-outline" href="book.html?id=' + b.id + '&format=' + it.format + '&mode=borrow">Borrow again</a>';
+        }
+        return '<div class="lib-item"><a href="book.html?id=' + b.id + '"><img src="' + b.cover + '" alt=""></a>' +
+            '<div><h4>' + BV.esc(b.title) + '</h4><p class="meta">' + BV.esc(b.author) + '</p><p class="meta">' + badge + meta + '</p></div>' +
+            '<div class="acts">' + acts + '</div></div>';
+    }
+    function library() {
+        var lib = BV.Library.all().slice().reverse();
+        var by = function (st) { return lib.filter(function (i) { return st.indexOf(BV.Library.state(i)) > -1; }); };
+        var sec = function (title, arr, empty) {
+            return '<h3 class="shelf-title">' + title + '</h3>' + (arr.length ? arr.map(item).join('') : '<p class="shelf-empty">' + empty + '</p>');
+        };
+        $('#library').innerHTML =
+            sec('Currently borrowing', by(['active']), 'Nothing borrowed right now. <a href="catalog.html">Find a book to borrow</a> for a quarter of its price.') +
+            sec('Books I own', by(['owned']), 'You haven\u2019t bought anything yet.') +
+            sec('Past borrows', by(['ended', 'returned']), 'No past borrows.');
+        BV.$$('[data-ret]').forEach(function (b) {
+            b.onclick = function () {
+                var a = b.getAttribute('data-ret').split('|');
+                if (confirm('Return this book now? Your borrowing fee is not refunded.')) { BV.Library.giveBack(a[0], a[1]); library(); card(); BV.toast('Book returned. Thank you!'); }
+            };
+        });
+    }
+
+    /* ----- Orders ----- */
+    function orders() {
+        var list = BV.Orders.all();
+        if (!list.length) { $('#orders').innerHTML = '<p class="shelf-empty">No orders yet. <a href="catalog.html">Start browsing</a>.</p>'; return; }
+        $('#orders').innerHTML = list.map(function (o) {
+            return '<div class="order"><header><span>Order <b>' + o.no + '</b></span><span>' + BV.fmtDate(o.date) + ' · ' + BV.esc(o.payment) + '</span></header><ul>' +
+                o.lines.map(function (l) {
+                    var b = BV.getBook(l.id);
+                    return '<li><span>' + BV.esc(b ? b.title : l.id) + ' <small style="color:var(--muted)">(' + BV.FORMAT_NAME[l.format] + ', ' + BV.Cart.modeLabel(l.mode).toLowerCase() + ')</small></span><span>' + BV.money(l.price) + '</span></li>';
+                }).join('') + '</ul><p class="tot">Total ' + BV.money(o.total) + '</p></div>';
+        }).join('');
+    }
+
+    /* ----- Tabs ----- */
+    function show(t) {
+        if (['details', 'library', 'orders'].indexOf(t) < 0) t = 'details';
+        BV.$$('.tabs button').forEach(function (b) { b.setAttribute('aria-selected', b.getAttribute('data-t') === t); });
+        ['details', 'library', 'orders'].forEach(function (k) { $('#p-' + k).hidden = k !== t; });
+    }
+    BV.$$('.tabs button').forEach(function (b) { b.onclick = function () { history.replaceState(null, '', '#' + b.getAttribute('data-t')); show(b.getAttribute('data-t')); }; });
+    window.addEventListener('hashchange', function () { show(location.hash.slice(1)); });
+
+    card(); library(); orders(); show(location.hash.slice(1));
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Book Verse Library &amp; Bookshop</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body data-page="home">
+<div id="site-header"></div>
+
+<main>
+    <section class="hero">
+        <div class="wrap">
+            <div>
+                <h1>Every book, three ways to read it.</h1>
+                <p class="lead">Own the print edition, keep the e-book on your shelf, or borrow for fourteen days at a quarter of the price. Nobody should have to skip a good book because of the cost.</p>
+                <div class="cta">
+                    <a class="btn btn-gold btn-lg" href="catalog.html">Browse the catalog</a>
+                    <a class="btn btn-outline btn-lg" href="how-it-works.html">How borrowing works</a>
+                </div>
+            </div>
+            <div class="hero-book" id="hero-book"></div>
+        </div>
+    </section>
+
+    <section class="block">
+        <div class="wrap">
+            <div class="section-head">
+                <h2>Choose how you read</h2>
+                <p>Every title in the library is offered in all of these ways.</p>
+            </div>
+            <div class="ways">
+                <div class="way">
+                    <div class="glyph" aria-hidden="true">I</div>
+                    <h3>Buy the print edition</h3>
+                    <p>A real book, delivered to your door and yours to keep, mark and lend.</p>
+                    <span class="rate">Full price</span>
+                </div>
+                <div class="way">
+                    <div class="glyph" aria-hidden="true">II</div>
+                    <h3>Buy the e-book</h3>
+                    <p>Instantly in your library, readable on any device and yours for good.</p>
+                    <span class="rate">Lower than print</span>
+                </div>
+                <div class="way feature">
+                    <div class="glyph" aria-hidden="true">III</div>
+                    <h3>Borrow for 14 days</h3>
+                    <p>Can’t afford the full price? Pay a quarter and read it now, e-book or print.</p>
+                    <span class="rate">Just 25% of the price</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="block alt">
+        <div class="wrap">
+            <div class="section-head">
+                <h2>Featured books</h2>
+                <p>A few shelves to start with. Each one can be bought or borrowed.</p>
+            </div>
+            <div class="grid six" id="featured"></div>
+            <p style="text-align:center;margin-top:44px"><a class="btn btn-outline" href="catalog.html">See the full catalog</a></p>
+        </div>
+    </section>
+
+    <section class="quarter">
+        <div class="wrap">
+            <h2>A quarter of the price. All of the story.</h2>
+            <p>Borrowing costs one quarter of the book’s price and lasts fourteen days. If you fall in love with it, you can upgrade to own it and pay only the difference — your borrowing fee counts towards the price.</p>
+            <div class="sum" id="example"></div>
+            <div><a class="btn btn-gold btn-lg" href="catalog.html">Start borrowing</a></div>
+        </div>
+    </section>
+
+    <section class="block">
+        <div class="wrap">
+            <div class="section-head">
+                <h2>Browse by genre</h2>
+            </div>
+            <div class="chips" id="genres" style="justify-content:center"></div>
+        </div>
+    </section>
+</main>
+
+<div id="site-footer"></div>
+<script src="app.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var B = BV.getBook('the-alchemist');
+    document.getElementById('hero-book').innerHTML =
+        '<a href="book.html?id=' + B.id + '" class="cover-frame" style="display:block"><img src="' + B.cover + '" alt="Cover of ' + B.title + '"></a>' +
+        '<p class="caption">' + B.title + '<small>' + B.author + '</small></p>';
+
+    document.getElementById('featured').innerHTML = BV.BOOKS.map(BV.bookCard).join('');
+
+    var p = BV.getBook('slammed').price.print;
+    document.getElementById('example').innerHTML =
+        '<div><span>Slammed, print edition</span><strong>' + BV.money(p) + '</strong></div>' +
+        '<div class="hl"><span>Borrow for 14 days</span><strong>' + BV.money(BV.borrowFee(p)) + '</strong></div>' +
+        '<div><span>You save</span><strong>' + BV.money(p - BV.borrowFee(p)) + '</strong></div>';
+
+    document.getElementById('genres').innerHTML = BV.GENRES.map(function (g) {
+        return '<a class="chip" style="text-decoration:none;padding:9px 22px" href="catalog.html?genre=' + encodeURIComponent(g) + '">' + BV.esc(g) + '</a>';
+    }).join('');
+});
+</script>
+</body>
+</html>

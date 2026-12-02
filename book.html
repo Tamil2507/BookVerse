@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Book – Book Verse Library</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body data-page="catalog">
+<div id="site-header"></div>
+
+<main>
+    <div class="wrap" id="page"></div>
+</main>
+
+<div id="site-footer"></div>
+<script src="app.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var page = document.getElementById('page');
+    var book = BV.getBook(BV.param('id'));
+
+    if (!book) {
+        page.innerHTML = '<div class="empty" style="padding:90px 0"><h3>We couldn\u2019t find that book</h3><p>It may have been removed from the catalog.</p><p style="margin-top:18px"><a class="btn btn-solid" href="catalog.html">Back to the catalog</a></p></div>';
+        return;
+    }
+    document.title = book.title + ' – Book Verse Library';
+
+    var format = BV.param('format') === 'print' ? 'print' : 'ebook';
+    var mode = BV.param('mode') === 'borrow' ? 'borrow' : 'buy';
+
+    /* ----- static part ----- */
+    var specs = [['Author', book.author], ['Genre', book.genre], ['Series', book.series], ['Publisher', book.publisher],
+                 ['Published', book.year], ['Pages', book.pages ? book.pages + ' (print)' : null], ['Language', book.language], ['ISBN-10', book.isbn]]
+        .filter(function (s) { return s[1]; })
+        .map(function (s) { return '<div><dt>' + s[0] + '</dt><dd>' + BV.esc(s[1]) + '</dd></div>'; }).join('');
+
+    var others = BV.BOOKS.filter(function (b) { return b.id !== book.id; }).slice(0, 4);
+
+    page.innerHTML =
+        '<p class="crumbs"><a href="index.html">Home</a> / <a href="catalog.html">Catalog</a> / ' + BV.esc(book.title) + '</p>' +
+        '<div class="detail">' +
+          '<div class="cover-frame"><img src="' + book.cover + '" alt="Cover of ' + BV.esc(book.title) + '"></div>' +
+          '<div>' +
+            '<h1>' + BV.esc(book.title) + '</h1><p class="by">by ' + BV.esc(book.author) + '</p>' +
+            '<a class="tag" href="catalog.html?genre=' + encodeURIComponent(book.genre) + '" style="text-decoration:none">' + BV.esc(book.genre) + '</a>' +
+            '<p class="synopsis">' + BV.esc(book.desc) + '</p>' +
+            '<dl class="specs">' + specs + '</dl>' +
+            '<div class="buybox" id="buybox"></div>' +
+          '</div>' +
+        '</div>' +
+        '<section style="padding:10px 0 70px"><div class="section-head" style="margin-bottom:30px"><h2>You may also like</h2></div><div class="grid">' + others.map(BV.bookCard).join('') + '</div></section>';
+
+    /* ----- buy box ----- */
+    var box = document.getElementById('buybox');
+
+    function draw() {
+        var full = book.price[format], fee = BV.borrowFee(full);
+        var have = BV.Library.statusFor(book.id, format);
+        var inCart = BV.Cart.has(book.id, format);
+        var amount = mode === 'borrow' ? fee : full, effMode = mode, btns = '', note = '', terms = '', was = '';
+
+        if (have && have.kind === 'borrowed' && mode === 'buy') {      // borrowed already -> upgrade
+            effMode = 'upgrade'; amount = full - fee;
+            was = 'Full price ' + BV.money(full) + '<br><b>' + BV.money(fee) + ' already paid</b>';
+            terms = 'You\u2019re borrowing this copy until ' + BV.fmtDate(have.item.due) + '. Pay the difference and it\u2019s yours to keep.';
+        } else if (mode === 'borrow') {
+            was = 'Full price ' + BV.money(full) + '<br><b>You save ' + BV.money(full - fee) + '</b>';
+            terms = format === 'ebook'
+                ? 'Opens instantly in your library and returns itself after ' + BV.BORROW_DAYS + ' days.'
+                : 'Delivered to you, then returned within ' + BV.BORROW_DAYS + ' days of your order. Borrowing costs a quarter of the print price.';
+        } else {
+            was = '';
+            terms = format === 'ebook' ? 'Yours to keep. Opens instantly in your library.' : 'A copy of your own, delivered free of charge.';
+        }
+
+        if (have && have.kind === 'owned') {
+            note = '<div class="notice">This ' + BV.FORMAT_NAME[format].toLowerCase() + ' is already in your library.</div>';
+            btns = '<a class="btn btn-solid btn-block" href="profile.html#library">Go to my library</a>';
+        } else if (have && have.kind === 'borrowed' && mode === 'borrow') {
+            note = '<div class="notice">You\u2019re already borrowing this until <b>' + BV.fmtDate(have.item.due) + '</b>. Switch to \u201cBuy\u201d above to upgrade and keep it.</div>';
+            btns = '<a class="btn btn-solid btn-block" href="profile.html#library">Go to my library</a>';
+        } else if (inCart) {
+            btns = '<a class="btn btn-solid btn-block btn-lg" href="cart.html">In your cart \u2013 view cart</a>' +
+                   '<button class="btn btn-outline btn-block" id="swap" type="button">Update this selection</button>';
+        } else {
+            btns = '<button class="btn btn-solid btn-block btn-lg" id="add" type="button">Add to cart</button>' +
+                   '<button class="btn btn-outline btn-block" id="now" type="button">' + (effMode === 'borrow' ? 'Borrow now' : effMode === 'upgrade' ? 'Upgrade now' : 'Buy now') + '</button>';
+        }
+
+        box.innerHTML =
+            '<h2>Choose how to read it</h2>' +
+            '<span class="row-label">Format</span>' +
+            '<div class="seg" role="group" aria-label="Format">' +
+               '<button type="button" data-f="ebook" aria-pressed="' + (format === 'ebook') + '">E-book<small>' + BV.money(book.price.ebook) + '</small></button>' +
+               '<button type="button" data-f="print" aria-pressed="' + (format === 'print') + '">Print edition<small>' + BV.money(book.price.print) + '</small></button></div>' +
+            '<span class="row-label">Buy or borrow</span>' +
+            '<div class="seg" role="group" aria-label="Buy or borrow">' +
+               '<button type="button" data-m="buy" aria-pressed="' + (mode === 'buy') + '">Buy<small>' + BV.money(full) + '</small></button>' +
+               '<button type="button" data-m="borrow" aria-pressed="' + (mode === 'borrow') + '">Borrow ' + BV.BORROW_DAYS + ' days<small>' + BV.money(fee) + ' \u2013 a quarter</small></button></div>' +
+            '<div class="pricebar"><span class="amount">' + BV.money(amount) + '</span><span class="was">' + was + '</span></div>' +
+            '<p class="terms">' + terms + '</p>' + note + '<div class="btns">' + btns + '</div>';
+
+        box.querySelectorAll('[data-f]').forEach(function (b) { b.onclick = function () { format = b.getAttribute('data-f'); draw(); }; });
+        box.querySelectorAll('[data-m]').forEach(function (b) { b.onclick = function () { mode = b.getAttribute('data-m'); draw(); }; });
+        var add = document.getElementById('add'), now = document.getElementById('now'), swap = document.getElementById('swap');
+        if (add) add.onclick = function () { BV.Cart.add({ id: book.id, format: format, mode: effMode }); BV.toast('Added to your cart'); draw(); };
+        if (now) now.onclick = function () { BV.Cart.add({ id: book.id, format: format, mode: effMode }); location.href = 'cart.html'; };
+        if (swap) swap.onclick = function () { BV.Cart.add({ id: book.id, format: format, mode: effMode }); BV.toast('Cart updated'); draw(); };
+    }
+    draw();
+});
+</script>
+</body>
+</html>

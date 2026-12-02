@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Catalog – Book Verse Library</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;0,600;1,400&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body data-page="catalog">
+<div id="site-header"></div>
+
+<main>
+    <div class="page-title">
+        <div class="wrap">
+            <h1>Library Catalog</h1>
+            <p>Search by title or author, or narrow the shelves by genre. Every book can be bought or borrowed.</p>
+        </div>
+    </div>
+    <div class="wrap">
+        <div class="toolbar">
+            <label class="sr-only" for="q">Search</label>
+            <input type="search" id="q" placeholder="Search titles, authors…">
+            <label class="sr-only" for="sort">Sort by</label>
+            <select id="sort">
+                <option value="title">Title A – Z</option>
+                <option value="low">Price: low to high</option>
+                <option value="high">Price: high to low</option>
+                <option value="new">New arrivals first</option>
+            </select>
+            <div class="chips" id="chips" role="group" aria-label="Genres"></div>
+        </div>
+        <p class="result-count" id="count"></p>
+        <div class="grid six" id="results" style="padding-bottom:70px"></div>
+    </div>
+</main>
+
+<div id="site-footer"></div>
+<script src="app.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var genre = BV.param('genre') || '';
+    var q = document.getElementById('q'), sort = document.getElementById('sort');
+    var chips = document.getElementById('chips'), out = document.getElementById('results'), count = document.getElementById('count');
+
+    function drawChips() {
+        var all = [''].concat(BV.GENRES);
+        chips.innerHTML = all.map(function (g) {
+            return '<button type="button" class="chip" data-g="' + BV.esc(g) + '" aria-pressed="' + (g === genre) + '">' + (g || 'All genres') + '</button>';
+        }).join('');
+    }
+    function render() {
+        var term = q.value.trim().toLowerCase();
+        var list = BV.BOOKS.filter(function (b) {
+            return (!genre || b.genre === genre) && (!term || (b.title + ' ' + b.author + ' ' + b.genre).toLowerCase().indexOf(term) > -1);
+        });
+        list.sort(function (a, b) {
+            if (sort.value === 'low') return BV.lowestPrice(a) - BV.lowestPrice(b);
+            if (sort.value === 'high') return BV.lowestPrice(b) - BV.lowestPrice(a);
+            if (sort.value === 'new') return (b.isNew - a.isNew) || a.title.localeCompare(b.title);
+            return a.title.localeCompare(b.title);
+        });
+        count.textContent = list.length + (list.length === 1 ? ' book' : ' books') + (genre ? ' in ' + genre : '');
+        out.innerHTML = list.length ? list.map(BV.bookCard).join('') :
+            '<div class="empty" style="grid-column:1/-1"><h3>No books found</h3><p>Try a different word, or clear the genre filter.</p></div>';
+    }
+    chips.addEventListener('click', function (e) {
+        var b = e.target.closest('.chip'); if (!b) return;
+        genre = b.getAttribute('data-g'); drawChips(); render();
+    });
+    q.addEventListener('input', render); sort.addEventListener('change', render);
+    drawChips(); render();
+});
+</script>
+</body>
+</html>
